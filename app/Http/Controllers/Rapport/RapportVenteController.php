@@ -34,7 +34,8 @@ class RapportVenteController extends Controller
         $depots = Depot::orderBy('libelle_depot')->get(['id', 'code_depot', 'libelle_depot']);
         $depotId = $request->get('depot_id') ?? $depots->first()?->id;
 
-        $venteQuery = function ($query) use ($depotId, $dateDebut, $dateFin) {
+        // ventes
+        $venteDirectionQuery = function ($query) use ($depotId, $dateDebut, $dateFin) {
             $query->whereHas('facture', function ($q) use ($depotId, $dateDebut, $dateFin) {
                 if ($dateDebut) {
                     $q->whereDate('created_at', '>=', $dateDebut)
@@ -43,6 +44,23 @@ class RapportVenteController extends Controller
                 $q->where('depot', $depotId);
             });
         };
+
+        // ventes des revendeurs
+        $venteRevendeursQuery = function ($query) use ($depotId, $dateDebut, $dateFin) {
+            $query->whereHas('venteRevendeurs', function ($q) use ($depotId, $dateDebut, $dateFin) {
+                if ($dateDebut) {
+                    $q->whereDate('created_at', '>=', $dateDebut)
+                        ->whereDate('created_at', '<=', $dateFin);
+                }
+                $q->where('depot', $depotId);
+            });
+        };
+
+        // verification du depot
+        $isDepotDirection = in_array($depotId, [3, 4, 6]);
+
+        // ventes query
+        $venteQuery = $isDepotDirection ? $venteDirectionQuery : $venteRevendeursQuery;
 
         $articleQuery = Article::with([
             'famille',

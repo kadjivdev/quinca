@@ -4,7 +4,6 @@ namespace App\Models\Revendeur;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\Catalogue\Article;
 use App\Models\Catalogue\Tarification;
 use App\Models\Parametre\UniteMesure;
