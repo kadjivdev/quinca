@@ -34,48 +34,43 @@ class RapportVenteController extends Controller
         $depots = Depot::orderBy('libelle_depot')->get(['id', 'code_depot', 'libelle_depot']);
         $depotId = $request->get('depot_id') ?? $depots->first()?->id;
 
-        // ventes
-        $venteDirectionQuery = function ($query) use ($depotId, $dateDebut, $dateFin) {
-            $query->whereHas('facture', function ($q) use ($depotId, $dateDebut, $dateFin) {
+        $isDepotDirection = in_array((int) $depotId, [3, 4, 6], true);
+        $lignesRelation = $isDepotDirection ? 'ventes' : 'venteRevendeurs';
+
+        $venteQuery = function ($query) use ($depotId, $dateDebut, $dateFin, $isDepotDirection) {
+            if (!$isDepotDirection) {
+                $query->where('depot', $depotId);
+            }
+
+            $query->whereHas('facture', function ($q) use ($depotId, $dateDebut, $dateFin, $isDepotDirection) {
                 if ($dateDebut) {
-                    $q->whereDate('created_at', '>=', $dateDebut)
-                        ->whereDate('created_at', '<=', $dateFin);
+                    $q->whereDate('created_at', '>=', $dateDebut);
                 }
-                $q->where('depot', $depotId);
+                if ($dateFin) {
+                    $q->whereDate('created_at', '<=', $dateFin);
+                }
+                if ($isDepotDirection) {
+                    $q->where('depot', $depotId);
+                }
             });
         };
-
-        // ventes des revendeurs
-        $venteRevendeursQuery = function ($query) use ($depotId, $dateDebut, $dateFin) {
-            $query->whereHas('venteRevendeurs', function ($q) use ($depotId, $dateDebut, $dateFin) {
-                if ($dateDebut) {
-                    $q->whereDate('created_at', '>=', $dateDebut)
-                        ->whereDate('created_at', '<=', $dateFin);
-                }
-                $q->where('depot', $depotId);
-            });
-        };
-
-        // verification du depot
-        $isDepotDirection = in_array($depotId, [3, 4, 6]);
-
-        // ventes query
-        $venteQuery = $isDepotDirection ? $venteDirectionQuery : $venteRevendeursQuery;
 
         $articleQuery = Article::with([
             'famille',
             'uniteMesure',
-            'ventes' => $venteQuery,
-            'ventes.uniteVente',
-            'ventes.facture',
+            $lignesRelation => $venteQuery,
+            "{$lignesRelation}.uniteVente",
+            "{$lignesRelation}.facture.client",
         ]);
 
         $articles = $articleId ?
             $articleQuery->where("id", $articleId)->get() : $articleQuery->get();
 
-        $articles->each(function ($article) {
-            $article->quantite = $article->ventes->sum(fn($vente) => $vente->quantite);
-            $article->montant = $article->ventes->sum(fn($vente) => $vente->montant_ttc);
+        $articles->each(function ($article) use ($lignesRelation) {
+            $lignesVente = $article->getRelation($lignesRelation);
+            $article->setRelation('ventes', $lignesVente);
+            $article->quantite = $lignesVente->sum(fn($vente) => $vente->quantite);
+            $article->montant = $lignesVente->sum(fn($vente) => $vente->montant_ttc);
         });
 
         $totalVentes = $articles->sum(fn($article) => $article->quantite);
