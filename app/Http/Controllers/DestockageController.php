@@ -15,10 +15,21 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Services\ServiceStockEntree;
+use App\Services\{ServiceStockEntree, ServiceStockSortie};
 
 class DestockageController extends Controller
 {
+    protected $serviceEntree;
+    protected $serviceSortie;
+
+    public function __construct(
+        ServiceStockEntree $serviceEntree,
+        ServiceStockSortie $serviceSortie
+    ) {
+        $this->serviceEntree = $serviceEntree;
+        $this->serviceSortie = $serviceSortie;
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -95,10 +106,10 @@ class DestockageController extends Controller
 
             $serviceStockEntree =  new ServiceStockEntree();
             $depot = Depot::findOrFail($request->depot_id);
+            $stockDepot = StockDepot::firstWhere('depot_id', $depot->id);
 
             // On verifie si les quantités saisies au niveau des articles ne depasse pas le reste de quantité sur l'article
             foreach ($request->lignes as $ligne) {
-
                 // 
                 $stock = StockDepot::query()
                     ->where('depot_id', $depot->id)
@@ -111,22 +122,27 @@ class DestockageController extends Controller
                 $venteUnite = UniteMesure::findOrFail($ligne['unite_mesure_id']);
                 $article = Article::findOrFail($ligne['article_id']);
 
-                $conversion = $serviceStockEntree
+                $conversion = $this->serviceEntree
                     ->rechercherConversion(
-                        $ligne['unite_mesure_id'],
-                        $article->unite_mesure_id, // $stock->unite_mesure_id,
+                        $stock->unite_mesure_id,
+                        $article->unite_mesure_id,
                         $stock->article_id
                     );
 
+                Log::debug("Conversion :", ["data" => $conversion]);
+
                 if (!$conversion) {
-                    return response()->json([
-                        'status' => false,
-                        'message' => "Il n'y a pas de conversion de l'unité ($venteUnite->libelle_unite) vers ({{$article->uniteMesure?->libelle_unite}}) pour l'article ($article->code_article), ni l'inverse! Veuillez créer cette conversion afin de continuer l'opération"
-                    ], 500);
+                    throw new Exception("Il n'y a pas de conversion de l'unité ($venteUnite->libelle_unite) vers ({{$article->uniteMesure?->libelle_unite}}) pour l'article ($article->code_article), ni l'inverse! Veuillez créer cette conversion afin de continuer l'opération");
                 }
 
                 /**Qte de Base */
-                $qantiteBase = $stock->quantite_reelle;
+                $qantiteBase = //$stock->quantite_reelle;
+                    $conversion ? $this->serviceEntree
+                    ->convertirQuantite(
+                        $stock->quantite_reelle,
+                        $conversion,
+                        $stock->unite_mesure_id,
+                    ) : 00;
 
                 /**Qte de requete */
                 $stock->qantiteRequete = $stock->quantite_requete;
@@ -156,7 +172,6 @@ class DestockageController extends Controller
                     throw new Exception("Le reste du stock de l'article ($article->designation) est de $resteStock {{$article->uniteMesure?->libelle_unite}} dans le depôt ({$stock->depot?->libelle_depot})! Vous avez saisi $QteConvertie {{$article->uniteMesure?->libelle_unite}}!  Stock insuiffisant par rapport à la quantité saisie");
                 }
             }
-
 
             $destockage->lignes()
                 ->createMany($request->validated()["lignes"]);
