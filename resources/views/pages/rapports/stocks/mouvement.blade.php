@@ -5,24 +5,6 @@
 <div class="container-fluid">
     <br>
 
-    <!-- Filtres -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <form id="filterForm" class="row g-3">
-                <input type="hidden" name="depot_id" value="{{ $selectedDepot->id }}">
-
-                <div class="col-md-4">
-                    <label class="form-label">Période</label>
-                    <div class="input-group">
-                        <input type="date" class="form-control" name="date_debut">
-                        <span class="input-group-text">au</span>
-                        <input type="date" class="form-control" name="date_fin">
-                    </div>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Statistiques -->
     <div class="row mb-4">
         <div class="col-md-3">
@@ -81,6 +63,15 @@
                         <option value="ENTREE">Entrée</option>
                         <option value="SORTIE">Sortie</option>
                     </select>
+
+                    <div class="w-100 my-1">
+                        <label class="form-label">Période</label>
+                        <div class="input-group w-100">
+                            <input type="date" class="form-control" name="date_debut">
+                            <span class="input-group-text">au</span>
+                            <input type="date" class="form-control" name="date_fin">
+                        </div>
+                    </div>
                     <button type="submit" class="btn btn-sm btn-success w-100 my-2">Filtrer</button>
                 </form>
             </div>
@@ -122,7 +113,12 @@
                     <tbody>
                         @foreach ($mouvements as $mouvement)
                         <tr>
-                            <td class="text-monospace">{{$mouvement->id}} | {{ $mouvement->code }}</td>
+                            <td class="text-monospace">
+                                <span class="badge bg-light border rounded shadow-sm text-dark"> {{$mouvement->id}} | {{ $mouvement->code }} </span>
+                                @if($mouvement->inventaire_id)
+                                <span class="text-dark">Inventorié: {{ $mouvement->inventaire_id }}</span>
+                                @endif
+                            </td>
                             <td>{{ $mouvement->created_at->format('d/m/Y') }}</td>
                             <td>{{ $mouvement->stock_depot_updated_at?->format('d/m/Y') }}</td>
                             <td>{{ $mouvement->date_mouvement?->format('d/m/Y') }}</td>

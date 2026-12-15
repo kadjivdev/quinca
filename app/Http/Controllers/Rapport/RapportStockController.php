@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Rapport;
 
 use App\Http\Controllers\Controller;
-use App\Models\Stock\{StockMouvement, StockDepot};
+use App\Models\Stock\{StockMouvement, StockDepot, InventaireStock};
 use App\Models\Parametre\{Depot, TypeTarif};
 use App\Services\{ServiceStockEntree, ServiceStockSortie};
 use Illuminate\Http\Request;
@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\MouvementsStockExport;
+use App\Models\Catalogue\Inventaire;
 use Illuminate\Support\Facades\Log;
 use PDF;
 
@@ -343,7 +344,7 @@ class RapportStockController extends Controller
     private function getMouvements(Request $request)
     {
         $query = StockMouvement::with(['article', 'depot', 'uniteMesure', 'user', "livraison.facture"])
-            ->whereNull("inventaire_id") //seuls les stocks nont inventoriés sont considéres
+            // ->whereNull("inventaire_id") //seuls les stocks nont inventoriés sont considéres
             ->orderByDesc("id");
 
         if ($request->filled('depot_id')) {
@@ -360,6 +361,19 @@ class RapportStockController extends Controller
 
         if ($request->filled('type_mouvement')) {
             $query->where('type_mouvement', $request->type_mouvement);
+        }
+
+        if (!$request->filled('date_debut') && !$request->filled('date_fin')) {
+            $dernierInventaire = Inventaire::query()
+                ->when($request->filled('depot_id'), function ($inventoryQuery) use ($request) {
+                    $inventoryQuery->where('depot_id', $request->depot_id);
+                })
+                ->latest()
+                ->first();
+
+            if ($dernierInventaire) {
+                $query->whereDate('date_mouvement', '>=', $dernierInventaire->created_at);
+            }
         }
 
         if ($request->filled('date_debut')) {
