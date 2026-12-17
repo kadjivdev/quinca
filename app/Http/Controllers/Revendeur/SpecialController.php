@@ -222,7 +222,6 @@ class SpecialController extends Controller
             foreach ($request->lignes as $ligne) {
                 $depot = Depot::find($ligne["depot_id"]);
 
-                // 
                 $stock = StockDepot::where('depot_id', $ligne["depot_id"])
                     ->where('article_id', $ligne['article_id'])
                     ->first();
@@ -249,7 +248,13 @@ class SpecialController extends Controller
                 }
 
                 /**Qte de Base */
-                $qantiteBase = $stock->quantite_reelle;
+                // $qantiteBase = $stock->quantite_reelle;
+                $qantiteBase = $conversion ? $this->serviceStockEntree
+                    ->convertirQuantite(
+                        $stock->quantite_reelle,
+                        $conversion,
+                        $stock->unite_mesure_id,
+                    ) : 00;
 
                 /**Qte de requete */
                 $stock->qantiteRequete = $stock->quantite_requete;
