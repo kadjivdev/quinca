@@ -233,12 +233,21 @@ class SpecialController extends Controller
                 // $stockUnite = UniteMesure::findOrFail($stock->unite_mesure_id);
                 $article = Article::findOrFail($ligne['article_id']);
 
+                // $conversion = $this->serviceStockEntree
+                //     ->rechercherConversion(
+                //         $ligne['unite_vente_id'],
+                //         $article->unite_mesure_id, // $stock->unite_mesure_id,
+                //         $stock->article_id
+                //     );
+
                 $conversion = $this->serviceStockEntree
                     ->rechercherConversion(
-                        $ligne['unite_vente_id'],
-                        $article->unite_mesure_id, // $stock->unite_mesure_id,
+                        $stock->unite_mesure_id,
+                        $article->unite_mesure_id,
                         $stock->article_id
                     );
+
+                // Log::debug("La conversion :", ["converion" => $conversion]);
 
                 if (!$conversion) {
                     return response()->json([
@@ -265,7 +274,7 @@ class SpecialController extends Controller
                 /**Qte Reste */
                 $resteStock = ($qantiteBase + $stock->qantiteRequete) - $qteTotalVendu; //$article->reste($stock->depot_id);
 
-                Log::debug("article :", ["data" => $article->code_article]);
+                Log::debug("article special:", ["data" => $article->code_article]);
                 Log::debug("qantiteBase :", ["data" => $qantiteBase]);
                 Log::debug("qantiteRequete :", ["data", $stock->qantiteRequete]);
                 Log::debug("qteTotalVendu :", ["data", $qteTotalVendu]);
@@ -288,6 +297,10 @@ class SpecialController extends Controller
                 }
             }
 
+            // return response()->json([
+            //     'status' => 'success',
+            //     'message' => 'Validation réussie. Vous pouvez maintenant créer la facture.'
+            // ]);
             DB::beginTransaction();
 
             try {
@@ -681,6 +694,7 @@ class SpecialController extends Controller
                     $decharge->move("decharge", $name);
                     $dechargeUrl = asset("/decharge/" . $name);
                 }
+                
                 // Mise à jour de la facture
                 $facture->update([
                     'date_facture' => Carbon::parse($request->date_facture)->startOfDay(),
