@@ -364,12 +364,25 @@ class RapportStockController extends Controller
         }
 
         if (!$request->filled('date_debut') && !$request->filled('date_fin')) {
+            // $dernierInventaire = Inventaire::query()
+            //     ->when($request->filled('depot_id'), function ($inventoryQuery) use ($request) {
+            //         $inventoryQuery->whereIn('depot_ids', [$request->depot_id]);
+            //     })
+            //     ->latest()
+            //     ->first();
+
             $dernierInventaire = Inventaire::query()
-                ->when($request->filled('depot_id'), function ($inventoryQuery) use ($request) {
-                    $inventoryQuery->where('depot_id', $request->depot_id);
-                })
                 ->latest()
-                ->first();
+                ->get()
+                ->first(function (Inventaire $inventaire) use ($request) {
+                    $depotIds = json_decode($inventaire->depot_ids, true) ?: [];
+
+                    return in_array(
+                        (int) $request->depot_id,
+                        array_map('intval', $depotIds),
+                        true
+                    );
+                });
 
             if ($dernierInventaire) {
                 $query->whereDate('date_mouvement', '>=', $dernierInventaire->created_at);
