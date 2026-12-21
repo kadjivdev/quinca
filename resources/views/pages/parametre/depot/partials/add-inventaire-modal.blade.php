@@ -35,19 +35,21 @@
                                 <input type="number" name="all_qte_reel" id="all_qte_reel_input" class="form-control d-none">
                             </div>
                             <div class="card-body">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="bg-light">
-                                        <tr>
-                                            <th class="border-bottom-0 " style="width: 10%;">Dépôt/Article</th>
-                                            <th class="border-bottom-0 text-center">Unité de mesure</th>
-                                            <th class="border-bottom-0 text-center">Qte actuelle</th>
-                                            <th class="border-bottom-0 text-center">Qte réelle</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="" id="stock_depot_lignes">
-                                        <!-- Géré avec du js -->
-                                    </tbody>
-                                </table>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="bg-light">
+                                            <tr>
+                                                <th class="border-bottom-0 text-nowrap" style="min-width: 220px;">Dépôt/Article</th>
+                                                <th class="border-bottom-0 text-center text-nowrap" style="min-width: 140px;">Unité de mesure</th>
+                                                <th class="border-bottom-0 text-center text-nowrap" style="min-width: 120px;">Qte actuelle</th>
+                                                <th class="border-bottom-0 text-center text-nowrap" style="min-width: 120px;">Qte réelle</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="" id="stock_depot_lignes">
+                                            <!-- Géré avec du js -->
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
