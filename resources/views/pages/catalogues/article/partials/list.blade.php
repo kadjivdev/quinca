@@ -9,7 +9,7 @@
                 <table id="example1" class="table table-hover align-middle mb-0" id="livraisonsTable">
                     <thead class="bg-light">
                         <tr>
-                            <!-- <th class="border-bottom-0 text-nowrap py-3">N°</th> -->
+                            <th class="border-bottom-0 text-nowrap py-3">N°</th>
                             <th class="border-bottom-0">Code</th>
                             <th class="border-bottom-0 text-center">Désignation</th>
                             <th class="border-bottom-0">Famille</th>
@@ -23,9 +23,9 @@
                     <tbody>
                         @foreach($articles as $article)
                         <tr>
-                            <!-- <td class="text-nowrap py-3">
-                                <span class="badge bg-light text-dark numero-bl me-2">{{ $loop->iteration }}</span>
-                            </td> -->
+                            <td class="text-nowrap py-3">
+                                <span class="badge bg-light text-dark numero-bl me-2">{{ $article->id }}</span>
+                            </td>
                             <td><span class="badge bg-light text-dark">{{$article->code_article}}</span></td>
                             <td class="text-center"><span class="badge bg-light text-dark"> {{$article->designation}} </span></td>
                             <td><span class="badge bg-light text-dark">{{$article->famille?$article->famille->libelle_famille:'---'}}</span></td>
