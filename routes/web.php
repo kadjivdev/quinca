@@ -64,19 +64,18 @@ use Illuminate\Support\Facades\Log;
 
 // DEBUGING ROUTES
 Route::get("/debug", function () {
-    $articles = Article::whereIn("id", [1746, 1418])->get();
-    // return $articles;
-    $stocks = StockDepot::whereIn("article_id", $articles->pluck("id")->toArray())
-        ->get()
-        ->where("depot_id", 5)
-        ->values();
+    // $articles = Article::whereIn("id", [1746, 1418])->get();
+    // $stocks = StockDepot::whereIn("article_id", $articles->pluck("id")->toArray())
+    //     ->get()
+    //     ->where("depot_id", 5)
+    //     ->values();
 
-        $stocks->each(function ($stock) {
-            $article = Article::find($stock->article_id);
-            $stock->update(['unite_mesure_id' => $article->unite_mesure_id]);
-        });
+    //     $stocks->each(function ($stock) {
+    //         $article = Article::find($stock->article_id);
+    //         $stock->update(['unite_mesure_id' => $article->unite_mesure_id]);
+    //     });
 
-    return $stocks;
+    // return $stocks;
 });
 
 /**DETELE A STOCK */
